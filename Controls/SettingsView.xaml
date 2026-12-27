@@ -1,0 +1,221 @@
+<UserControl x:Class="SystemWidget.Controls.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled"
+                  Padding="8">
+        <StackPanel>
+            <!-- General Settings -->
+            <Border Style="{StaticResource MetricCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="ЗАГАЛЬНІ НАЛАШТУВАННЯ" Foreground="#38BDF8" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8" />
+                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,3,18,3">
+                            <TextBlock Text="Прозорість:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <Slider x:Name="OpacitySlider"
+                                    Width="100"
+                                    Minimum="0.30"
+                                    Maximum="1.0"
+                                    Value="0.92"
+                                    TickFrequency="0.05"
+                                    VerticalAlignment="Center"
+                                    ValueChanged="OpacitySlider_ValueChanged" />
+                            <TextBlock x:Name="OpacityValueText"
+                                       Text="92%"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       FontSize="11"
+                                       Width="34"
+                                       Margin="5,0,0,0"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,3,18,3">
+                            <TextBlock Text="Оновлення:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <Button x:Name="Rate500Btn" Content="0.5с" Style="{StaticResource HeaderIconButtonStyle}" Width="34" Click="RateBtn_Click" Tag="500" Margin="0,0,3,0" />
+                            <Button x:Name="Rate1000Btn" Content="1с" Style="{StaticResource HeaderIconButtonStyle}" Width="28" Click="RateBtn_Click" Tag="1000" Margin="0,0,3,0" />
+                            <Button x:Name="Rate2000Btn" Content="2с" Style="{StaticResource HeaderIconButtonStyle}" Width="28" Click="RateBtn_Click" Tag="2000" />
+                        </StackPanel>
+
+                        <CheckBox x:Name="LockPositionCheck"
+                                  Content="Закріпити позицію"
+                                  VerticalAlignment="Center"
+                                  Margin="0,3,16,3"
+                                  Checked="LockPositionCheck_Changed"
+                                  Unchecked="LockPositionCheck_Changed" />
+
+                        <CheckBox x:Name="AutoStartCheck"
+                                  Content="Автозапуск з Windows"
+                                  VerticalAlignment="Center"
+                                  Margin="0,3,16,3"
+                                  Checked="AutoStartCheck_Changed"
+                                  Unchecked="AutoStartCheck_Changed"
+                                  ToolTip="Запускати віджет автоматично при вході в Windows (через Планувальник завдань без запиту UAC)" />
+
+                        <Button Content="Увімкнути все"
+                                Style="{StaticResource HeaderIconButtonStyle}"
+                                Width="Auto"
+                                Padding="10,0"
+                                Margin="0,3,6,3"
+                                Click="EnableAllBtn_Click" />
+                        <Button Content="Скинути"
+                                Style="{StaticResource HeaderIconButtonStyle}"
+                                Width="Auto"
+                                Padding="10,0"
+                                Margin="0,3,0,3"
+                                Click="ResetSettingsBtn_Click" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Blocks & Parameters Selection -->
+            <UniformGrid x:Name="SettingsCardsGrid" Columns="1" VerticalAlignment="Top">
+                <!-- CPU Settings -->
+                <Border x:Name="SetCpuCard" Style="{StaticResource MetricCardStyle}">
+                    <StackPanel>
+                        <Grid>
+                            <CheckBox x:Name="ChkShowCpuCard" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed">
+                                <TextBlock Text="ПРОЦЕСОР (CPU)" Foreground="{StaticResource AccentCpuBrush}" FontWeight="Bold" FontSize="11.5" />
+                            </CheckBox>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="▲" Style="{StaticResource HeaderIconButtonStyle}" Width="22" Height="20" FontSize="9.5" Margin="0,0,2,0" Click="MoveCardUp_Click" Tag="cpu" ToolTip="Перемістити вгору" />
+                                <Button Content="▼" Style="{StaticResource HeaderIconButtonStyle}" Width="22" Height="20" FontSize="9.5" Click="MoveCardDown_Click" Tag="cpu" ToolTip="Перемістити вниз" />
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel IsEnabled="{Binding IsChecked, ElementName=ChkShowCpuCard}" Margin="18,4,0,0">
+                            <CheckBox x:Name="ChkCpuTemp" Content="Температура пакета (°C)" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkCpuClock" Content="Частота (середня / макс.)" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkCpuPower" Content="Потужність (W)" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkCpuSparkline" Content="Графік навантаження" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkCpuCores" Content="Поядерне навантаження та частота" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- GPU Settings -->
+                <Border x:Name="SetGpuCard" Style="{StaticResource MetricCardStyle}">
+                    <StackPanel>
+                        <Grid>
+                            <CheckBox x:Name="ChkShowGpuCard" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed">
+                                <TextBlock Text="ВІДЕОКАРТА (GPU)" Foreground="{StaticResource AccentGpuBrush}" FontWeight="Bold" FontSize="11.5" />
+                            </CheckBox>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="▲" Style="{StaticResource HeaderIconButtonStyle}" Width="22" Height="20" FontSize="9.5" Margin="0,0,2,0" Click="MoveCardUp_Click" Tag="gpu" ToolTip="Перемістити вгору" />
+                                <Button Content="▼" Style="{StaticResource HeaderIconButtonStyle}" Width="22" Height="20" FontSize="9.5" Click="MoveCardDown_Click" Tag="gpu" ToolTip="Перемістити вниз" />
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel IsEnabled="{Binding IsChecked, ElementName=ChkShowGpuCard}" Margin="18,4,0,0">
+                            <CheckBox x:Name="ChkGpuTemp" Content="Температура ядра / Hot Spot" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkGpuClock" Content="Частота ядра та пам'яті (MHz)" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkGpuPowerFan" Content="Живлення (W) та оберти кулера" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkGpuVram" Content="Використання відеопам'яті (VRAM)" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkGpuSparkline" Content="Графік навантаження" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- RAM Settings -->
+                <Border x:Name="SetRamCard" Style="{StaticResource MetricCardStyle}">
+                    <StackPanel>
+                        <Grid>
+                            <CheckBox x:Name="ChkShowRamCard" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed">
+                                <TextBlock Text="ОПЕРАТИВНА ПАМ'ЯТЬ (RAM)" Foreground="{StaticResource AccentRamBrush}" FontWeight="Bold" FontSize="11.5" />
+                            </CheckBox>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="▲" Style="{StaticResource HeaderIconButtonStyle}" Width="22" Height="20" FontSize="9.5" Margin="0,0,2,0" Click="MoveCardUp_Click" Tag="ram" ToolTip="Перемістити вгору" />
+                                <Button Content="▼" Style="{StaticResource HeaderIconButtonStyle}" Width="22" Height="20" FontSize="9.5" Click="MoveCardDown_Click" Tag="ram" ToolTip="Перемістити вниз" />
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel IsEnabled="{Binding IsChecked, ElementName=ChkShowRamCard}" Margin="18,4,0,0">
+                            <CheckBox x:Name="ChkRamConfig" Content="Конфігурація та частота (MT/s)" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkRamUsage" Content="Використано / Вільно (GB)" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkRamBar" Content="Смуга заповнення" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkRamSparkline" Content="Графік використання" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Fans & Board Settings -->
+                <Border x:Name="SetFansBoardCard" Style="{StaticResource MetricCardStyle}">
+                    <StackPanel>
+                        <Grid>
+                            <CheckBox x:Name="ChkShowFansBoardCard" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed">
+                                <TextBlock Text="КУЛЕРИ ТА ТЕМПЕРАТУРИ ПЛАТИ" Foreground="{StaticResource AccentFanBrush}" FontWeight="Bold" FontSize="11.5" />
+                            </CheckBox>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="▲" Style="{StaticResource HeaderIconButtonStyle}" Width="22" Height="20" FontSize="9.5" Margin="0,0,2,0" Click="MoveCardUp_Click" Tag="fans" ToolTip="Перемістити вгору" />
+                                <Button Content="▼" Style="{StaticResource HeaderIconButtonStyle}" Width="22" Height="20" FontSize="9.5" Click="MoveCardDown_Click" Tag="fans" ToolTip="Перемістити вниз" />
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel IsEnabled="{Binding IsChecked, ElementName=ChkShowFansBoardCard}" Margin="18,4,0,0">
+                            <CheckBox x:Name="ChkFansList" Content="Оберти вентиляторів (RPM / %)" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkBoardTemps" Content="Температури материнської плати" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Storage & Network Settings -->
+                <Border x:Name="SetStorageNetworkCard" Style="{StaticResource MetricCardStyle}">
+                    <StackPanel>
+                        <Grid>
+                            <CheckBox x:Name="ChkShowStorageNetworkCard" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed">
+                                <TextBlock Text="ДИСКИ ТА МЕРЕЖА" Foreground="{StaticResource AccentStorageBrush}" FontWeight="Bold" FontSize="11.5" />
+                            </CheckBox>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="▲" Style="{StaticResource HeaderIconButtonStyle}" Width="22" Height="20" FontSize="9.5" Margin="0,0,2,0" Click="MoveCardUp_Click" Tag="storage" ToolTip="Перемістити вгору" />
+                                <Button Content="▼" Style="{StaticResource HeaderIconButtonStyle}" Width="22" Height="20" FontSize="9.5" Click="MoveCardDown_Click" Tag="storage" ToolTip="Перемістити вниз" />
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel IsEnabled="{Binding IsChecked, ElementName=ChkShowStorageNetworkCard}" Margin="18,4,0,0">
+                            <CheckBox x:Name="ChkStorageList" Content="Накопичувачі (температура, R/W MB/s)" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkNetworkList" Content="Мережеві інтерфейси (↓ / ↑)" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- System Info Settings -->
+                <Border x:Name="SetSystemCard" Style="{StaticResource MetricCardStyle}">
+                    <StackPanel>
+                        <Grid>
+                            <CheckBox x:Name="ChkShowSystemCard" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed">
+                                <TextBlock Text="СИСТЕМА ТА СЕНСОРИ" Foreground="#60A5FA" FontWeight="Bold" FontSize="11.5" />
+                            </CheckBox>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="▲" Style="{StaticResource HeaderIconButtonStyle}" Width="22" Height="20" FontSize="9.5" Margin="0,0,2,0" Click="MoveCardUp_Click" Tag="system" ToolTip="Перемістити вгору" />
+                                <Button Content="▼" Style="{StaticResource HeaderIconButtonStyle}" Width="22" Height="20" FontSize="9.5" Click="MoveCardDown_Click" Tag="system" ToolTip="Перемістити вниз" />
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel IsEnabled="{Binding IsChecked, ElementName=ChkShowSystemCard}" Margin="18,4,0,0">
+                            <CheckBox x:Name="ChkSysBoard" Content="Материнська плата" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkSysUptime" Content="Час роботи (Uptime)" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkSysProcesses" Content="Активні процеси" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkSysSensorCount" Content="Кількість знайдених сенсорів" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkSysDriver" Content="Статус драйвера сенсорів" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Power Consumption Settings -->
+                <Border x:Name="SetPowerCard" Style="{StaticResource MetricCardStyle}">
+                    <StackPanel>
+                        <Grid>
+                            <CheckBox x:Name="ChkShowPowerCard" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed">
+                                <TextBlock Text="ЕНЕРГОСПОЖИВАННЯ (W)" Foreground="#F97316" FontWeight="Bold" FontSize="11.5" />
+                            </CheckBox>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="▲" Style="{StaticResource HeaderIconButtonStyle}" Width="22" Height="20" FontSize="9.5" Margin="0,0,2,0" Click="MoveCardUp_Click" Tag="power" ToolTip="Перемістити вгору" />
+                                <Button Content="▼" Style="{StaticResource HeaderIconButtonStyle}" Width="22" Height="20" FontSize="9.5" Click="MoveCardDown_Click" Tag="power" ToolTip="Перемістити вниз" />
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel IsEnabled="{Binding IsChecked, ElementName=ChkShowPowerCard}" Margin="18,4,0,0">
+                            <CheckBox x:Name="ChkPowerCpu" Content="Споживання CPU (W)" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkPowerGpu" Content="Споживання GPU (W)" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkPowerPeak" Content="Пікове споживання (W)" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkPowerBreakdown" Content="Розбивка по компонентах" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                            <CheckBox x:Name="ChkPowerSparkline" Content="Графік енергоспоживання" Checked="VisibilityCheck_Changed" Unchecked="VisibilityCheck_Changed" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

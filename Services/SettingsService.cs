@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace SystemWidget.Services;
 
@@ -77,17 +78,23 @@ public sealed class SettingsService
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        WriteIndented = true
+        WriteIndented = true,
+        NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
     };
 
     private readonly string _settingsPath;
 
     public SettingsService()
-    {
-        var dir = Path.Combine(
+        : this(Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "SystemWidget");
-        _settingsPath = Path.Combine(dir, "settings.json");
+            "SystemWidget",
+            "settings.json"))
+    {
+    }
+
+    public SettingsService(string customSettingsPath)
+    {
+        _settingsPath = customSettingsPath;
     }
 
     public WidgetSettings Load()
@@ -122,7 +129,7 @@ public sealed class SettingsService
         return new WidgetSettings();
     }
 
-    private static List<string> NormalizeCardOrder(List<string>? saved)
+    public static List<string> NormalizeCardOrder(List<string>? saved)
     {
         var defaults = WidgetSettings.DefaultCardOrder();
         var validSet = new HashSet<string>(defaults, StringComparer.OrdinalIgnoreCase);

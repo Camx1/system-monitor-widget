@@ -171,24 +171,12 @@ public sealed class HardwareMonitorService : IDisposable
         snapshot.RawSensorGroups.AddRange(rawGroups);
 
         // Populate system power consumption
-        snapshot.Power.CpuPowerW = snapshot.Cpu.PackagePower;
-        snapshot.Power.GpuPowerW = snapshot.Gpu.PowerW;
-        snapshot.Power.DramPowerW = dramPowerW;
-        snapshot.Power.PsuPowerW = psuPowerW;
-        snapshot.Power.IsFromPsuSensor = psuPowerW != null;
-
-        if (snapshot.Power.CpuPowerW != null || snapshot.Power.GpuPowerW != null)
-        {
-            var measured = (snapshot.Power.CpuPowerW ?? 0f) +
-                           (snapshot.Power.GpuPowerW ?? 0f) +
-                           (snapshot.Power.DramPowerW ?? 0f);
-            snapshot.Power.MeasuredComponentsW = measured;
-            snapshot.Power.EstimatedTotalW = psuPowerW ?? (measured + snapshot.Power.PlatformOverheadW);
-        }
-        else if (psuPowerW != null)
-        {
-            snapshot.Power.EstimatedTotalW = psuPowerW;
-        }
+        MetricFormatter.PopulatePowerMetrics(
+            snapshot.Power,
+            snapshot.Cpu.PackagePower,
+            snapshot.Gpu.PowerW,
+            dramPowerW,
+            psuPowerW);
 
         snapshot.SystemInfo.Uptime = TimeSpan.FromMilliseconds(Environment.TickCount64);
         snapshot.SystemInfo.ProcessCount = Process.GetProcesses().Length;

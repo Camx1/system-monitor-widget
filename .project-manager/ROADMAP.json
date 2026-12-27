@@ -1,7 +1,7 @@
 {
     "schema_version":  "1.0",
     "project_name":  "SystemWidget",
-    "updated_at":  "2026-12-27T02:06:42.9508870+02:00",
+    "updated_at":  "2026-12-27T02:12:20.9973395+02:00",
     "phases":  [
                    {
                        "id":  "PHASE-1",
@@ -232,11 +232,12 @@
                                                                                          ".gitignore"
                                                                                      ],
                                                                 "validation_method":  "git status",
-                                                                "status":  "IN_PROGRESS",
+                                                                "status":  "COMPLETED",
                                                                 "estimated_effort_hours":  0.5,
                                                                 "risks":  [
                                                                               "None"
-                                                                          ]
+                                                                          ],
+                                                                "evidence":  "Git initialized with .gitignore; initial commit 5a9a601 (26 files), clean git status"
                                                             }
                                                         ]
                                           },
@@ -270,11 +271,12 @@
                                                                                          "SystemWidget.Tests/SystemWidget.Tests.csproj"
                                                                                      ],
                                                                 "validation_method":  "dotnet test -c Release",
-                                                                "status":  "NOT_STARTED",
+                                                                "status":  "COMPLETED",
                                                                 "estimated_effort_hours":  2.0,
                                                                 "risks":  [
                                                                               "HardwareMonitorService depends on Ring0/WMI and should be tested via pure helpers/interfaces"
-                                                                          ]
+                                                                          ],
+                                                                "evidence":  "12/12 xUnit tests passed in SystemWidget.Tests (dotnet test -c Release)"
                                                             },
                                                             {
                                                                 "id":  "TASK-008",
@@ -302,11 +304,12 @@
                                                                                          "Controls/SettingsView.xaml"
                                                                                      ],
                                                                 "validation_method":  "dotnet build -c Release \u0026\u0026 dotnet test -c Release",
-                                                                "status":  "NOT_STARTED",
+                                                                "status":  "COMPLETED",
                                                                 "estimated_effort_hours":  3.0,
                                                                 "risks":  [
                                                                               "Drag \u0026 Drop event wiring must be preserved across UserControl boundaries"
-                                                                          ]
+                                                                          ],
+                                                                "evidence":  "SettingsView UserControl extracted; 12/12 tests passed and publish.ps1 succeeded (0 errors, 280064 bytes)"
                                                             }
                                                         ]
                                           }

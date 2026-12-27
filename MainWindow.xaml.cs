@@ -44,6 +44,7 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         _settings = _settingsService.Load();
+        WireSettingsView();
         ApplyLoadedSettings();
 
         _monitor = new HardwareMonitorService();
@@ -88,17 +89,69 @@ public partial class MainWindow : Window
         Topmost = _settings.AlwaysOnTop;
         TopmostBtn.IsChecked = _settings.AlwaysOnTop;
 
-        OpacitySlider.Value = _settings.Opacity;
         ApplyBackgroundOpacity(_settings.Opacity);
-
         ApplyScale(_settings.UiScale);
-        LockPositionCheck.IsChecked = _settings.Locked;
-        AutoStartCheck.IsChecked = _autoStartService.IsEnabled();
-        UpdateRateButtons(_settings.RefreshIntervalMs);
-        SyncCheckBoxesFromSettings();
+        UpdateStatusText(_settings.RefreshIntervalMs);
+
+        SettingsViewControl.SyncFromSettings(_settings, _autoStartService.IsEnabled());
         ApplyCardOrder();
         ApplyVisibilitySettings();
         UpdateResponsiveColumns();
+    }
+
+    private void WireSettingsView()
+    {
+        SettingsViewControl.OpacityChanged += opacity =>
+        {
+            ApplyBackgroundOpacity(opacity);
+            _settings.Opacity = opacity;
+            _settingsService.Save(_settings);
+        };
+        SettingsViewControl.RefreshRateChanged += ms =>
+        {
+            _settings.RefreshIntervalMs = ms;
+            _timer.Interval = TimeSpan.FromMilliseconds(ms);
+            UpdateStatusText(ms);
+            _settingsService.Save(_settings);
+        };
+        SettingsViewControl.LockPositionChanged += locked =>
+        {
+            _settings.Locked = locked;
+            _settingsService.Save(_settings);
+        };
+        SettingsViewControl.AutoStartToggled += HandleAutoStartToggle;
+        SettingsViewControl.VisibilityChanged += vis =>
+        {
+            _settings.Visibility = vis;
+            ApplyVisibilitySettings();
+            _settingsService.Save(_settings);
+        };
+        SettingsViewControl.EnableAllRequested += () =>
+        {
+            _settings.Visibility = new VisibilitySettings();
+            SettingsViewControl.SyncFromSettings(_settings, _autoStartService.IsEnabled());
+            ApplyVisibilitySettings();
+            _settingsService.Save(_settings);
+        };
+        SettingsViewControl.ResetRequested += () =>
+        {
+            _settings.Visibility = new VisibilitySettings();
+            _settings.CardOrder = WidgetSettings.DefaultCardOrder();
+            _settings.Opacity = 0.92;
+            _settings.UiScale = 1.0;
+            _settings.RefreshIntervalMs = 1000;
+            _settings.Locked = false;
+
+            ApplyBackgroundOpacity(_settings.Opacity);
+            ApplyScale(_settings.UiScale);
+            _timer.Interval = TimeSpan.FromMilliseconds(_settings.RefreshIntervalMs);
+            UpdateStatusText(_settings.RefreshIntervalMs);
+            SettingsViewControl.SyncFromSettings(_settings, _autoStartService.IsEnabled());
+            ApplyCardOrder();
+            ApplyVisibilitySettings();
+            _settingsService.Save(_settings);
+        };
+        SettingsViewControl.MoveCardRequested += ShiftCard;
     }
 
     private void PositionBottomRight()
@@ -134,7 +187,7 @@ public partial class MainWindow : Window
         _trayAutoStartItem.Click += (_, _) =>
         {
             var next = !(_trayAutoStartItem.Checked);
-            AutoStartCheck.IsChecked = next;
+            HandleAutoStartToggle(next);
         };
         menu.Items.Add(_trayAutoStartItem);
         menu.Items.Add(new WinForms.ToolStripSeparator());
@@ -311,7 +364,7 @@ public partial class MainWindow : Window
         var fanItems = s.Fans.Select(f => new KeyValueViewItem
         {
             Name = f.Name,
-            ValueText = FormatFanValue(f)
+            ValueText = MetricFormatter.FormatFanValue(f)
         }).ToList();
         FansList.ItemsSource = fanItems;
         NoFansText.Visibility = fanItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -346,7 +399,7 @@ public partial class MainWindow : Window
         NetworkList.ItemsSource = s.Network.Select(n => new KeyValueViewItem
         {
             Name = n.Name,
-            Details = $"↓ {FormatSpeed(n.DownloadKbps)}  ↑ {FormatSpeed(n.UploadKbps)}"
+            Details = $"↓ {MetricFormatter.FormatSpeed(n.DownloadKbps)}  ↑ {MetricFormatter.FormatSpeed(n.UploadKbps)}"
         }).ToList();
 
         // System Info
@@ -450,33 +503,6 @@ public partial class MainWindow : Window
         RawSensorsList.ItemsSource = filtered;
     }
 
-    private static string FormatFanValue(FanReading f)
-    {
-        if (f.Rpm != null && f.Percent != null)
-        {
-            return $"{f.Rpm:0} RPM ({f.Percent:0}%)";
-        }
-        if (f.Rpm != null)
-        {
-            return $"{f.Rpm:0} RPM";
-        }
-        if (f.Percent != null)
-        {
-            return $"{f.Percent:0}%";
-        }
-        return "—";
-    }
-
-    private static string FormatSpeed(float? kbps)
-    {
-        if (kbps == null) return "0 KB/s";
-        if (kbps.Value >= 1024f)
-        {
-            return $"{kbps.Value / 1024f:0.0} MB/s";
-        }
-        return $"{kbps.Value:0} KB/s";
-    }
-
     private static Brush GetTempBrush(float? celsius)
     {
         if (celsius == null) return new SolidColorBrush(Color.FromRgb(226, 232, 240));
@@ -510,7 +536,7 @@ public partial class MainWindow : Window
         OverviewScroll.Visibility = Visibility.Visible;
         SensorsScroll.Visibility = Visibility.Collapsed;
         SensorsSearchBar.Visibility = Visibility.Collapsed;
-        SettingsScroll.Visibility = Visibility.Collapsed;
+        SettingsViewControl.Visibility = Visibility.Collapsed;
     }
 
     private void SensorsTabBtn_Click(object sender, RoutedEventArgs e)
@@ -521,7 +547,7 @@ public partial class MainWindow : Window
         OverviewScroll.Visibility = Visibility.Collapsed;
         SensorsScroll.Visibility = Visibility.Visible;
         SensorsSearchBar.Visibility = Visibility.Visible;
-        SettingsScroll.Visibility = Visibility.Collapsed;
+        SettingsViewControl.Visibility = Visibility.Collapsed;
         ApplyRawSensorFilter();
     }
 
@@ -549,111 +575,12 @@ public partial class MainWindow : Window
             OverviewScroll.Visibility = Visibility.Collapsed;
             SensorsScroll.Visibility = Visibility.Collapsed;
             SensorsSearchBar.Visibility = Visibility.Collapsed;
-            SettingsScroll.Visibility = Visibility.Visible;
+            SettingsViewControl.Visibility = Visibility.Visible;
         }
         else
         {
             OverviewTabBtn_Click(sender, e);
         }
-    }
-
-    private void SyncCheckBoxesFromSettings()
-    {
-        var v = _settings.Visibility;
-
-        ChkShowCpuCard.IsChecked = v.ShowCpuCard;
-        ChkCpuTemp.IsChecked = v.CpuShowTemp;
-        ChkCpuClock.IsChecked = v.CpuShowClock;
-        ChkCpuPower.IsChecked = v.CpuShowPower;
-        ChkCpuSparkline.IsChecked = v.CpuShowSparkline;
-        ChkCpuCores.IsChecked = v.CpuShowCores;
-
-        ChkShowGpuCard.IsChecked = v.ShowGpuCard;
-        ChkGpuTemp.IsChecked = v.GpuShowTemp;
-        ChkGpuClock.IsChecked = v.GpuShowClock;
-        ChkGpuPowerFan.IsChecked = v.GpuShowPowerFan;
-        ChkGpuVram.IsChecked = v.GpuShowVram;
-        ChkGpuSparkline.IsChecked = v.GpuShowSparkline;
-
-        ChkShowRamCard.IsChecked = v.ShowRamCard;
-        ChkRamConfig.IsChecked = v.RamShowConfig;
-        ChkRamUsage.IsChecked = v.RamShowUsageDetails;
-        ChkRamBar.IsChecked = v.RamShowBar;
-        ChkRamSparkline.IsChecked = v.RamShowSparkline;
-
-        ChkShowFansBoardCard.IsChecked = v.ShowFansBoardCard;
-        ChkFansList.IsChecked = v.FansShowFans;
-        ChkBoardTemps.IsChecked = v.FansShowBoardTemps;
-
-        ChkShowStorageNetworkCard.IsChecked = v.ShowStorageNetworkCard;
-        ChkStorageList.IsChecked = v.StorageShowDrives;
-        ChkNetworkList.IsChecked = v.StorageShowNetwork;
-
-        ChkShowSystemCard.IsChecked = v.ShowSystemCard;
-        ChkSysBoard.IsChecked = v.SysShowBoard;
-        ChkSysUptime.IsChecked = v.SysShowUptime;
-        ChkSysProcesses.IsChecked = v.SysShowProcesses;
-        ChkSysSensorCount.IsChecked = v.SysShowSensorCount;
-        ChkSysDriver.IsChecked = v.SysShowDriver;
-
-        ChkShowPowerCard.IsChecked = v.ShowPowerCard;
-        ChkPowerCpu.IsChecked = v.PowerShowCpu;
-        ChkPowerGpu.IsChecked = v.PowerShowGpu;
-        ChkPowerPeak.IsChecked = v.PowerShowPeak;
-        ChkPowerBreakdown.IsChecked = v.PowerShowBreakdown;
-        ChkPowerSparkline.IsChecked = v.PowerShowSparkline;
-    }
-
-    private void VisibilityCheck_Changed(object sender, RoutedEventArgs e)
-    {
-        if (!_isInitialized) return;
-
-        var v = _settings.Visibility;
-
-        v.ShowCpuCard = ChkShowCpuCard.IsChecked == true;
-        v.CpuShowTemp = ChkCpuTemp.IsChecked == true;
-        v.CpuShowClock = ChkCpuClock.IsChecked == true;
-        v.CpuShowPower = ChkCpuPower.IsChecked == true;
-        v.CpuShowSparkline = ChkCpuSparkline.IsChecked == true;
-        v.CpuShowCores = ChkCpuCores.IsChecked == true;
-
-        v.ShowGpuCard = ChkShowGpuCard.IsChecked == true;
-        v.GpuShowTemp = ChkGpuTemp.IsChecked == true;
-        v.GpuShowClock = ChkGpuClock.IsChecked == true;
-        v.GpuShowPowerFan = ChkGpuPowerFan.IsChecked == true;
-        v.GpuShowVram = ChkGpuVram.IsChecked == true;
-        v.GpuShowSparkline = ChkGpuSparkline.IsChecked == true;
-
-        v.ShowRamCard = ChkShowRamCard.IsChecked == true;
-        v.RamShowConfig = ChkRamConfig.IsChecked == true;
-        v.RamShowUsageDetails = ChkRamUsage.IsChecked == true;
-        v.RamShowBar = ChkRamBar.IsChecked == true;
-        v.RamShowSparkline = ChkRamSparkline.IsChecked == true;
-
-        v.ShowFansBoardCard = ChkShowFansBoardCard.IsChecked == true;
-        v.FansShowFans = ChkFansList.IsChecked == true;
-        v.FansShowBoardTemps = ChkBoardTemps.IsChecked == true;
-
-        v.ShowStorageNetworkCard = ChkShowStorageNetworkCard.IsChecked == true;
-        v.StorageShowDrives = ChkStorageList.IsChecked == true;
-        v.StorageShowNetwork = ChkNetworkList.IsChecked == true;
-
-        v.ShowSystemCard = ChkShowSystemCard.IsChecked == true;
-        v.SysShowBoard = ChkSysBoard.IsChecked == true;
-        v.SysShowUptime = ChkSysUptime.IsChecked == true;
-        v.SysShowProcesses = ChkSysProcesses.IsChecked == true;
-        v.SysShowSensorCount = ChkSysSensorCount.IsChecked == true;
-        v.SysShowDriver = ChkSysDriver.IsChecked == true;
-
-        v.ShowPowerCard = ChkShowPowerCard.IsChecked == true;
-        v.PowerShowCpu = ChkPowerCpu.IsChecked == true;
-        v.PowerShowGpu = ChkPowerGpu.IsChecked == true;
-        v.PowerShowPeak = ChkPowerPeak.IsChecked == true;
-        v.PowerShowBreakdown = ChkPowerBreakdown.IsChecked == true;
-        v.PowerShowSparkline = ChkPowerSparkline.IsChecked == true;
-
-        ApplyVisibilitySettings();
-        _settingsService.Save(_settings);
     }
 
     private void ApplyVisibilitySettings()
@@ -711,40 +638,6 @@ public partial class MainWindow : Window
     private static Visibility ToVis(bool visible) =>
         visible ? Visibility.Visible : Visibility.Collapsed;
 
-    private void EnableAllBtn_Click(object sender, RoutedEventArgs e)
-    {
-        _settings.Visibility = new VisibilitySettings();
-        _isInitialized = false;
-        SyncCheckBoxesFromSettings();
-        _isInitialized = true;
-        ApplyVisibilitySettings();
-        _settingsService.Save(_settings);
-    }
-
-    private void ResetSettingsBtn_Click(object sender, RoutedEventArgs e)
-    {
-        _settings.Visibility = new VisibilitySettings();
-        _settings.CardOrder = WidgetSettings.DefaultCardOrder();
-        _settings.Opacity = 0.92;
-        _settings.UiScale = 1.0;
-        _settings.RefreshIntervalMs = 1000;
-        _settings.Locked = false;
-
-        _isInitialized = false;
-        OpacitySlider.Value = _settings.Opacity;
-        ApplyBackgroundOpacity(_settings.Opacity);
-        ApplyScale(_settings.UiScale);
-        _timer.Interval = TimeSpan.FromMilliseconds(_settings.RefreshIntervalMs);
-        UpdateRateButtons(_settings.RefreshIntervalMs);
-        LockPositionCheck.IsChecked = false;
-        SyncCheckBoxesFromSettings();
-        _isInitialized = true;
-
-        ApplyCardOrder();
-        ApplyVisibilitySettings();
-        _settingsService.Save(_settings);
-    }
-
     private void ApplyCardOrder()
     {
         var dashMap = new Dictionary<string, Border>(StringComparer.OrdinalIgnoreCase)
@@ -758,31 +651,16 @@ public partial class MainWindow : Window
             ["power"] = PowerCard
         };
 
-        var setMap = new Dictionary<string, Border>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["cpu"] = SetCpuCard,
-            ["gpu"] = SetGpuCard,
-            ["ram"] = SetRamCard,
-            ["fans"] = SetFansBoardCard,
-            ["storage"] = SetStorageNetworkCard,
-            ["system"] = SetSystemCard,
-            ["power"] = SetPowerCard
-        };
-
         DashboardGrid.Children.Clear();
-        SettingsCardsGrid.Children.Clear();
-
         foreach (var id in _settings.CardOrder)
         {
             if (dashMap.TryGetValue(id, out var dCard))
             {
                 DashboardGrid.Children.Add(dCard);
             }
-            if (setMap.TryGetValue(id, out var sCard))
-            {
-                SettingsCardsGrid.Children.Add(sCard);
-            }
         }
+
+        SettingsViewControl.ApplyCardOrder(_settings.CardOrder);
     }
 
     private void Card_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -876,21 +754,11 @@ public partial class MainWindow : Window
         border.BorderThickness = new Thickness(1);
     }
 
-    private void MoveCardUp_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button btn && btn.Tag is string id)
-        {
-            ShiftCard(id, -1);
-        }
-    }
+    private void MoveCardUp_Click(object sender, RoutedEventArgs e) =>
+        _ = sender;
 
-    private void MoveCardDown_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button btn && btn.Tag is string id)
-        {
-            ShiftCard(id, +1);
-        }
-    }
+    private void MoveCardDown_Click(object sender, RoutedEventArgs e) =>
+        _ = sender;
 
     private void ShiftCard(string id, int delta)
     {
@@ -925,61 +793,23 @@ public partial class MainWindow : Window
         UpdateResponsiveColumns();
     }
 
-    private void OpacitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (!_isInitialized) return;
-        ApplyBackgroundOpacity(e.NewValue);
-        _settings.Opacity = e.NewValue;
-        _settingsService.Save(_settings);
-    }
-
     private void ApplyBackgroundOpacity(double opacity)
     {
         var alpha = (byte)Math.Clamp((int)(opacity * 255), 76, 255);
         RootBorder.Background = new SolidColorBrush(Color.FromArgb(alpha, 17, 21, 30));
-        OpacityValueText.Text = $"{opacity * 100:0}%";
     }
 
-    private void RateBtn_Click(object sender, RoutedEventArgs e)
+    private void UpdateStatusText(int ms)
     {
-        if (sender is Button btn && int.TryParse(btn.Tag?.ToString(), out var ms))
-        {
-            _settings.RefreshIntervalMs = ms;
-            _timer.Interval = TimeSpan.FromMilliseconds(ms);
-            UpdateRateButtons(ms);
-            _settingsService.Save(_settings);
-        }
-    }
-
-    private void UpdateRateButtons(int ms)
-    {
-        var active = new SolidColorBrush(Color.FromArgb(120, 56, 189, 248));
-        var normal = new SolidColorBrush(Color.FromArgb(20, 255, 255, 255));
-        Rate500Btn.Background = ms == 500 ? active : normal;
-        Rate1000Btn.Background = ms == 1000 ? active : normal;
-        Rate2000Btn.Background = ms == 2000 ? active : normal;
         StatusText.Text = $"Оновлення: {ms / 1000.0:0.0}с • Перетягуйте плитки для зміни порядку";
     }
 
-    private void LockPositionCheck_Changed(object sender, RoutedEventArgs e)
+    private void HandleAutoStartToggle(bool wantEnabled)
     {
-        if (!_isInitialized) return;
-        _settings.Locked = LockPositionCheck.IsChecked == true;
-        _settingsService.Save(_settings);
-    }
-
-    private void AutoStartCheck_Changed(object sender, RoutedEventArgs e)
-    {
-        if (!_isInitialized) return;
-
-        var wantEnabled = AutoStartCheck.IsChecked == true;
         var (success, error) = _autoStartService.SetEnabled(wantEnabled);
         if (!success)
         {
-            _isInitialized = false;
-            AutoStartCheck.IsChecked = !wantEnabled;
-            _isInitialized = true;
-
+            SettingsViewControl.SetAutoStartChecked(!wantEnabled);
             System.Windows.MessageBox.Show(
                 $"Не вдалося змінити автозапуск:\n{error}",
                 "System Monitor",
@@ -988,6 +818,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        SettingsViewControl.SetAutoStartChecked(wantEnabled);
         if (_trayAutoStartItem != null)
         {
             _trayAutoStartItem.Checked = wantEnabled;
@@ -1043,7 +874,7 @@ public partial class MainWindow : Window
             (v.ShowPowerCard ? 1 : 0);
 
         DashboardGrid.Columns = Math.Min(desired, Math.Max(1, visibleCount));
-        SettingsCardsGrid.Columns = effectiveWidth >= 560 ? 2 : 1;
+        SettingsViewControl.SetColumns(effectiveWidth >= 560 ? 2 : 1);
     }
 
     private void SaveCurrentSettings()
