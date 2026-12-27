@@ -10,8 +10,14 @@ public partial class App : System.Windows.Application
 
         DispatcherUnhandledException += (_, args) =>
         {
+            var ex = args.Exception;
+            while (ex.InnerException != null)
+            {
+                ex = ex.InnerException;
+            }
+
             System.Windows.MessageBox.Show(
-                $"Виникла помилка: {args.Exception.Message}",
+                $"Виникла помилка: {ex.Message}",
                 "System Monitor",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);

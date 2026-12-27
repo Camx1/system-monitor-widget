@@ -10,7 +10,7 @@ namespace SystemWidget.Controls;
 
 public partial class SettingsView : UserControl
 {
-    private bool _suppressEvents;
+    private bool _suppressEvents = true;
 
     public event Action<double>? OpacityChanged;
     public event Action<int>? RefreshRateChanged;
@@ -24,6 +24,7 @@ public partial class SettingsView : UserControl
     public SettingsView()
     {
         InitializeComponent();
+        _suppressEvents = false;
     }
 
     public void SyncFromSettings(WidgetSettings settings, bool isAutoStartEnabled)
@@ -138,7 +139,7 @@ public partial class SettingsView : UserControl
 
     private void OpacitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (_suppressEvents) return;
+        if (_suppressEvents || OpacityValueText == null) return;
         OpacityValueText.Text = $"{e.NewValue * 100:0}%";
         OpacityChanged?.Invoke(e.NewValue);
     }
