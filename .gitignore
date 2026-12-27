@@ -1,0 +1,10 @@
+bin/
+obj/
+publish/
+publish_v*/
+.vs/
+*.user
+*.suo
+TestResults/
+*.tmp
+.project-manager/SNAPSHOTS/

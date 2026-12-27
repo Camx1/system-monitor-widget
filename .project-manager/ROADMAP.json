@@ -1,0 +1,316 @@
+{
+    "schema_version":  "1.0",
+    "project_name":  "SystemWidget",
+    "updated_at":  "2026-12-27T02:06:42.9508870+02:00",
+    "phases":  [
+                   {
+                       "id":  "PHASE-1",
+                       "name":  "Core Widget \u0026 Customization",
+                       "milestones":  [
+                                          {
+                                              "id":  "M1.1",
+                                              "name":  "Core Monitoring \u0026 Adaptive UI",
+                                              "tasks":  [
+                                                            {
+                                                                "id":  "TASK-001",
+                                                                "name":  "Implement Core WPF Hardware Monitor Widget",
+                                                                "description":  "Build standalone .NET 8 WPF widget with LibreHardwareMonitorLib 0.9.6, PawnIO support, WMI RAM speed, nvidia-smi fallback, sparklines, All Sensors explorer, and system tray integration.",
+                                                                "expected_result":  "Resizable, scalable desktop widget displaying CPU, GPU, RAM, fans, board temps, storage, network, and system info.",
+                                                                "acceptance_criteria":  [
+                                                                                            "dotnet build -c Release succeeds with 0 errors",
+                                                                                            "CPU, GPU, RAM, Fans, Storage, Network, and System cards render live metrics",
+                                                                                            "All Sensors tab lists and filters all detected sensors"
+                                                                                        ],
+                                                                "priority":  "CRITICAL",
+                                                                "complexity":  "HIGH",
+                                                                "dependencies":  [
+
+                                                                                 ],
+                                                                "suggested_agent":  "DEVELOPMENT_AGENT",
+                                                                "required_skills":  [
+
+                                                                                    ],
+                                                                "required_inputs":  [
+                                                                                        "SystemWidget.csproj",
+                                                                                        "app.manifest"
+                                                                                    ],
+                                                                "expected_outputs":  [
+                                                                                         "Models/SystemSnapshot.cs",
+                                                                                         "Services/HardwareMonitorService.cs",
+                                                                                         "Controls/SparklineControl.cs",
+                                                                                         "MainWindow.xaml",
+                                                                                         "MainWindow.xaml.cs"
+                                                                                     ],
+                                                                "validation_method":  "dotnet build -c Release --no-restore \u0026\u0026 dotnet publish -c Release -r win-x64 --self-contained false",
+                                                                "status":  "COMPLETED",
+                                                                "estimated_effort_hours":  4.0,
+                                                                "risks":  [
+                                                                              "Windows HVCI blocking WinRing0 resolved by PawnIO 2.2.0 + LibreHardwareMonitorLib 0.9.6"
+                                                                          ],
+                                                                "evidence":  "Verified dotnet build -c Release (0 errors, 0 warnings) and published SystemWidget.exe"
+                                                            },
+                                                            {
+                                                                "id":  "TASK-002",
+                                                                "name":  "Add Total System Power Consumption Card",
+                                                                "description":  "Add PowerMetrics model, PSU/DRAM/CPU/GPU power aggregation, and Total Power (W) card with peak tracking and dynamic sparkline.",
+                                                                "expected_result":  "Dedicated power consumption card showing total watts, CPU/GPU breakdown, peak watts, and live graph.",
+                                                                "acceptance_criteria":  [
+                                                                                            "PowerMetrics populates from PSU sensor or CPU+GPU+DRAM+platform estimate",
+                                                                                            "Power card renders with sparkline and peak wattage"
+                                                                                        ],
+                                                                "priority":  "HIGH",
+                                                                "complexity":  "MEDIUM",
+                                                                "dependencies":  [
+                                                                                     "TASK-001"
+                                                                                 ],
+                                                                "suggested_agent":  "DEVELOPMENT_AGENT",
+                                                                "required_skills":  [
+
+                                                                                    ],
+                                                                "required_inputs":  [
+                                                                                        "Models/SystemSnapshot.cs",
+                                                                                        "Services/HardwareMonitorService.cs",
+                                                                                        "MainWindow.xaml"
+                                                                                    ],
+                                                                "expected_outputs":  [
+                                                                                         "MainWindow.xaml",
+                                                                                         "MainWindow.xaml.cs"
+                                                                                     ],
+                                                                "validation_method":  "dotnet build -c Release --no-restore",
+                                                                "status":  "COMPLETED",
+                                                                "estimated_effort_hours":  1.5,
+                                                                "risks":  [
+                                                                              "Systems without digital PSU rely on platform overhead estimate (~35W)"
+                                                                          ],
+                                                                "evidence":  "Built and published to publish/ with 0 errors and 0 warnings"
+                                                            }
+                                                        ]
+                                          },
+                                          {
+                                              "id":  "M1.2",
+                                              "name":  "Layout Customization \u0026 Autostart",
+                                              "tasks":  [
+                                                            {
+                                                                "id":  "TASK-003",
+                                                                "name":  "Add Block/Parameter Visibility \u0026 Tile Reordering",
+                                                                "description":  "Add VisibilitySettings checkboxes for all 7 blocks and individual parameters, plus Drag \u0026 Drop and Up/Down tile reordering persisted via CardOrder.",
+                                                                "expected_result":  "Users can show/hide any block or parameter and reorder tiles freely with settings saved in settings.json.",
+                                                                "acceptance_criteria":  [
+                                                                                            "All 7 blocks and their parameters have checkboxes in Settings",
+                                                                                            "Drag \u0026 Drop and Up/Down buttons reorder both Dashboard and Settings cards",
+                                                                                            "Order and visibility persist across restarts"
+                                                                                        ],
+                                                                "priority":  "HIGH",
+                                                                "complexity":  "MEDIUM",
+                                                                "dependencies":  [
+                                                                                     "TASK-002"
+                                                                                 ],
+                                                                "suggested_agent":  "DEVELOPMENT_AGENT",
+                                                                "required_skills":  [
+
+                                                                                    ],
+                                                                "required_inputs":  [
+                                                                                        "Services/SettingsService.cs",
+                                                                                        "MainWindow.xaml",
+                                                                                        "MainWindow.xaml.cs"
+                                                                                    ],
+                                                                "expected_outputs":  [
+                                                                                         "Services/SettingsService.cs",
+                                                                                         "App.xaml",
+                                                                                         "MainWindow.xaml",
+                                                                                         "MainWindow.xaml.cs"
+                                                                                     ],
+                                                                "validation_method":  "dotnet build -c Release --no-restore",
+                                                                "status":  "COMPLETED",
+                                                                "estimated_effort_hours":  2.5,
+                                                                "risks":  [
+                                                                              "Grid column imbalance when hiding cards mitigated by capping columns to visible count"
+                                                                          ],
+                                                                "evidence":  "Built and published to publish_v4/ with 0 errors and 0 warnings"
+                                                            },
+                                                            {
+                                                                "id":  "TASK-004",
+                                                                "name":  "Add Windows Autostart via Task Scheduler",
+                                                                "description":  "Implement AutoStartService using schtasks.exe (/SC ONLOGON /RL HIGHEST) and expose toggle in Settings and Tray menu.",
+                                                                "expected_result":  "Widget can be configured to start automatically on Windows logon without UAC prompts.",
+                                                                "acceptance_criteria":  [
+                                                                                            "AutoStartService queries, creates, and deletes SystemWidgetAutoStart task",
+                                                                                            "Settings checkbox and Tray menu item stay synchronized"
+                                                                                        ],
+                                                                "priority":  "HIGH",
+                                                                "complexity":  "LOW",
+                                                                "dependencies":  [
+                                                                                     "TASK-003"
+                                                                                 ],
+                                                                "suggested_agent":  "DEVELOPMENT_AGENT",
+                                                                "required_skills":  [
+
+                                                                                    ],
+                                                                "required_inputs":  [
+                                                                                        "MainWindow.xaml",
+                                                                                        "MainWindow.xaml.cs"
+                                                                                    ],
+                                                                "expected_outputs":  [
+                                                                                         "Services/AutoStartService.cs",
+                                                                                         "MainWindow.xaml",
+                                                                                         "MainWindow.xaml.cs"
+                                                                                     ],
+                                                                "validation_method":  "dotnet build -c Release --no-restore",
+                                                                "status":  "COMPLETED",
+                                                                "estimated_effort_hours":  1.0,
+                                                                "risks":  [
+                                                                              "Autostart points to the exe path active when enabled"
+                                                                          ],
+                                                                "evidence":  "Built and published to publish_v5/ with 0 errors and 0 warnings"
+                                                            }
+                                                        ]
+                                          }
+                                      ]
+                   },
+                   {
+                       "id":  "PHASE-2",
+                       "name":  "Hardening, Modularization \u0026 Release Hygiene",
+                       "milestones":  [
+                                          {
+                                              "id":  "M2.1",
+                                              "name":  "Repository \u0026 Release Hygiene",
+                                              "tasks":  [
+                                                            {
+                                                                "id":  "TASK-005",
+                                                                "name":  "Consolidate Publish Output \u0026 Build Script",
+                                                                "description":  "With user confirmation, remove stale publish_v2..publish_v5 folders, publish cleanly to publish/, and add a small publish.ps1 helper.",
+                                                                "expected_result":  "Single clean publish/ directory and repeatable build/publish script.",
+                                                                "acceptance_criteria":  [
+                                                                                            "Only publish/ remains as the release output directory",
+                                                                                            "publish.ps1 builds and publishes cleanly"
+                                                                                        ],
+                                                                "priority":  "MEDIUM",
+                                                                "complexity":  "LOW",
+                                                                "dependencies":  [
+                                                                                     "TASK-004"
+                                                                                 ],
+                                                                "suggested_agent":  "DEVELOPMENT_AGENT",
+                                                                "required_skills":  [
+
+                                                                                    ],
+                                                                "required_inputs":  [
+                                                                                        "SystemWidget.csproj"
+                                                                                    ],
+                                                                "expected_outputs":  [
+                                                                                         "publish.ps1"
+                                                                                     ],
+                                                                "validation_method":  "Run publish.ps1 and verify publish/SystemWidget.exe",
+                                                                "status":  "COMPLETED",
+                                                                "estimated_effort_hours":  0.5,
+                                                                "risks":  [
+                                                                              "Running SystemWidget.exe locks publish/ DLLs until closed"
+                                                                          ],
+                                                                "evidence":  "publish.ps1 built and published SystemWidget.exe (280064 bytes) to publish/; removed stale publish_v2..publish_v6"
+                                                            },
+                                                            {
+                                                                "id":  "TASK-006",
+                                                                "name":  "Initialize Git Repository \u0026 .gitignore",
+                                                                "description":  "Initialize git in the workspace root with standard .NET .gitignore excluding bin/, obj/, publish*/.",
+                                                                "expected_result":  "Clean git repository tracking source and .project-manager/ files.",
+                                                                "acceptance_criteria":  [
+                                                                                            "git status works and ignores build/publish artifacts",
+                                                                                            "Initial commit created"
+                                                                                        ],
+                                                                "priority":  "MEDIUM",
+                                                                "complexity":  "LOW",
+                                                                "dependencies":  [
+                                                                                     "TASK-004"
+                                                                                 ],
+                                                                "suggested_agent":  "DEVELOPMENT_AGENT",
+                                                                "required_skills":  [
+
+                                                                                    ],
+                                                                "required_inputs":  [
+                                                                                        "SystemWidget.csproj"
+                                                                                    ],
+                                                                "expected_outputs":  [
+                                                                                         ".gitignore"
+                                                                                     ],
+                                                                "validation_method":  "git status",
+                                                                "status":  "IN_PROGRESS",
+                                                                "estimated_effort_hours":  0.5,
+                                                                "risks":  [
+                                                                              "None"
+                                                                          ]
+                                                            }
+                                                        ]
+                                          },
+                                          {
+                                              "id":  "M2.2",
+                                              "name":  "Architecture \u0026 Automated Testing",
+                                              "tasks":  [
+                                                            {
+                                                                "id":  "TASK-007",
+                                                                "name":  "Add Unit Tests for Settings \u0026 Power Logic",
+                                                                "description":  "Create an xUnit test project testing SettingsService normalization (CardOrder, Visibility fallback), power estimation, and speed/value formatting.",
+                                                                "expected_result":  "Automated dotnet test suite passing with 100% pass rate.",
+                                                                "acceptance_criteria":  [
+                                                                                            "dotnet test runs and passes all unit tests",
+                                                                                            "CardOrder normalization and Visibility defaults are covered"
+                                                                                        ],
+                                                                "priority":  "MEDIUM",
+                                                                "complexity":  "MEDIUM",
+                                                                "dependencies":  [
+                                                                                     "TASK-006"
+                                                                                 ],
+                                                                "suggested_agent":  "QA_AGENT",
+                                                                "required_skills":  [
+
+                                                                                    ],
+                                                                "required_inputs":  [
+                                                                                        "Services/SettingsService.cs",
+                                                                                        "Models/SystemSnapshot.cs"
+                                                                                    ],
+                                                                "expected_outputs":  [
+                                                                                         "SystemWidget.Tests/SystemWidget.Tests.csproj"
+                                                                                     ],
+                                                                "validation_method":  "dotnet test -c Release",
+                                                                "status":  "NOT_STARTED",
+                                                                "estimated_effort_hours":  2.0,
+                                                                "risks":  [
+                                                                              "HardwareMonitorService depends on Ring0/WMI and should be tested via pure helpers/interfaces"
+                                                                          ]
+                                                            },
+                                                            {
+                                                                "id":  "TASK-008",
+                                                                "name":  "Modularize MainWindow into UserControls",
+                                                                "description":  "Extract dashboard cards and the Settings view from monolithic MainWindow.xaml(.cs) into focused UserControls.",
+                                                                "expected_result":  "Cleaner, maintainable UI architecture with identical visual behavior.",
+                                                                "acceptance_criteria":  [
+                                                                                            "Settings view and card templates are separated into Controls/",
+                                                                                            "dotnet build and dotnet test pass with 0 errors"
+                                                                                        ],
+                                                                "priority":  "LOW",
+                                                                "complexity":  "HIGH",
+                                                                "dependencies":  [
+                                                                                     "TASK-007"
+                                                                                 ],
+                                                                "suggested_agent":  "DEVELOPMENT_AGENT",
+                                                                "required_skills":  [
+
+                                                                                    ],
+                                                                "required_inputs":  [
+                                                                                        "MainWindow.xaml",
+                                                                                        "MainWindow.xaml.cs"
+                                                                                    ],
+                                                                "expected_outputs":  [
+                                                                                         "Controls/SettingsView.xaml"
+                                                                                     ],
+                                                                "validation_method":  "dotnet build -c Release \u0026\u0026 dotnet test -c Release",
+                                                                "status":  "NOT_STARTED",
+                                                                "estimated_effort_hours":  3.0,
+                                                                "risks":  [
+                                                                              "Drag \u0026 Drop event wiring must be preserved across UserControl boundaries"
+                                                                          ]
+                                                            }
+                                                        ]
+                                          }
+                                      ]
+                   }
+               ]
+}
