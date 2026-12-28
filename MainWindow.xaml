@@ -162,7 +162,7 @@
                              FontSize="12"
                              TextChanged="SensorFilterBox_TextChanged" />
                     <TextBlock x:Name="SearchPlaceholder"
-                               Text="Пошук сенсора (наприклад: Core, Fan, Temp, 5070, B660)..."
+                               Text="Пошук сенсора (наприклад: Core, Fan, Temp, GPU, RAM)..."
                                Foreground="#64748B"
                                FontSize="11.5"
                                Margin="10,0,0,0"

@@ -8,3 +8,6 @@ publish_v*/
 TestResults/
 *.tmp
 .project-manager/SNAPSHOTS/
+installer/stage/
+installer/redist/
+installer/output/
